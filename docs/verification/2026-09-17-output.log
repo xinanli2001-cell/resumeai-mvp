@@ -1,0 +1,487 @@
+ResumeAI verification outputs
+Code baseline: 8e3387cb5c0c14b7ebd7f04cd289f8d123d94c31
+Date: 2026-09-17
+Temporary absolute checkout paths normalized; ANSI colors and trailing whitespace removed.
+Initial test log has no separately captured exit code; final root test has exit 0.
+
+
+===== 06-validate-render-exit.log =====
+
+> web@0.1.0 validate:render <CHECKOUT>/web
+> tsx scripts/validate-render-blueprint.ts
+
+one web service ok
+one postgres database ok
+web service config ok
+render env wiring ok
+
+__exit_code__=0
+
+
+===== 03-test.log =====
+
+> web@0.1.0 test <CHECKOUT>/web
+> pnpm db:generate && vitest run
+
+
+> web@0.1.0 db:generate <CHECKOUT>/web
+> prisma generate
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./node_modules/.pnpm/@prisma+client@6.19.3_prisma@6.19.3_typescript@5.9.3__typescript@5.9.3/node_modules/@prisma/client in 202ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+
+
+ RUN  v4.1.9 <CHECKOUT>/web
+
+
+> web@0.1.0 db:migrate <CHECKOUT>/web
+> tsx scripts/sqlite-migrate.ts --name plan9_invitation_codes
+
+Initialized current SQLite schema at <CHECKOUT>/web/prisma/resumeai.test.db
+
+ Test Files  31 passed (31)
+      Tests  115 passed (115)
+   Start at  20:24:15
+   Duration  16.11s (transform 324ms, setup 0ms, import 2.69s, tests 5.55s, environment 2ms)
+
+
+
+===== 07-test-exit.log =====
+
+> web@0.1.0 test <CHECKOUT>/web
+> pnpm db:generate && vitest run
+
+
+> web@0.1.0 db:generate <CHECKOUT>/web
+> prisma generate
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./node_modules/.pnpm/@prisma+client@6.19.3_prisma@6.19.3_typescript@5.9.3__typescript@5.9.3/node_modules/@prisma/client in 131ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+
+
+ RUN  v4.1.9 <CHECKOUT>/web
+
+
+> web@0.1.0 db:migrate <CHECKOUT>/web
+> tsx scripts/sqlite-migrate.ts --name plan9_invitation_codes
+
+Initialized current SQLite schema at <CHECKOUT>/web/prisma/resumeai.test.db
+ ❯ tests/unit/sqlite-migrate.test.ts (2 tests | 2 failed) 52368ms
+     × applies the selected committed migration once without applying later schema drift 22437ms
+     × initializes a fresh SQLite database from the complete current schema 29917ms
+ ELIFECYCLE  Test failed. See above for more details.
+
+__exit_code__=130
+
+
+===== 08-test-fresh-exit.log =====
+
+> web@0.1.0 test <CHECKOUT>/web
+> pnpm db:generate && vitest run
+
+
+> web@0.1.0 db:generate <CHECKOUT>/web
+> prisma generate
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./node_modules/.pnpm/@prisma+client@6.19.3_prisma@6.19.3_typescript@5.9.3__typescript@5.9.3/node_modules/@prisma/client in 646ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+
+
+ RUN  v4.1.9 <CHECKOUT>/web
+
+
+> web@0.1.0 db:migrate <CHECKOUT>/web
+> tsx scripts/sqlite-migrate.ts --name plan9_invitation_codes
+
+Initialized current SQLite schema at <CHECKOUT>/web/prisma/resumeai.test.db
+ ELIFECYCLE  Test failed. See above for more details.
+
+__exit_code__=130
+
+
+===== 09-typecheck-exit.log =====
+
+> web@0.1.0 typecheck <CHECKOUT>/web
+> tsc --noEmit
+
+
+__exit_code__=0
+
+
+===== 05-build.log =====
+
+> web@0.1.0 build <CHECKOUT>/web
+> next build
+
+⚠ You are using a non-standard "NODE_ENV" value in your environment. This creates inconsistencies in the project and is strongly advised against. Read more: https://nextjs.org/docs/messages/non-standard-node-env
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+▲ Next.js 16.2.10 (Turbopack)
+- Environments: .env
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 5.0s
+  Running TypeScript ...
+  Finished TypeScript in 2.5s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/29) ...
+  Generating static pages using 7 workers (7/29)
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <__next_viewport_boundary__>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <meta>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <head>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <__next_viewport_boundary__>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <meta>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <html>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <div>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <html>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <div>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <meta>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <head>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <html>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <div>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <meta>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <head>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <meta>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <head>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <__next_viewport_boundary__>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <html>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <div>. See https://react.dev/link/warning-keys for more information.
+Error occurred prerendering page "/". Read more: https://nextjs.org/docs/messages/prerender-error
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <meta>. See https://react.dev/link/warning-keys for more information.
+Each child in a list should have a unique "key" prop.
+
+Check the top-level render call using <head>. See https://react.dev/link/warning-keys for more information.
+TypeError: Cannot read properties of null (reading 'useContext')
+    at <unknown> (.next/server/chunks/ssr/0c0n_next_dist_02opdy6._.js:4:28831) {
+  digest: '1462824157'
+}
+Export encountered an error on /page: /, exiting the build.
+⨯ Next.js build worker exited with code: 1 and signal: null
+ ELIFECYCLE  Command failed with exit code 1.
+
+
+===== 10-build-exit.log =====
+
+> web@0.1.0 build <CHECKOUT>/web
+> next build
+
+⚠ You are using a non-standard "NODE_ENV" value in your environment. This creates inconsistencies in the project and is strongly advised against. Read more: https://nextjs.org/docs/messages/non-standard-node-env
+▲ Next.js 16.2.10 (Turbopack)
+- Environments: .env
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 25.4s
+  Running TypeScript ...
+  Finished TypeScript in 56s ...
+  Collecting page data using 7 workers ...
+ ELIFECYCLE  Command failed with exit code 130.
+
+__exit_code__=130
+
+
+===== 11-db-migrate-exit.log =====
+
+> web@0.1.0 db:migrate <CHECKOUT>/web
+> tsx scripts/sqlite-migrate.ts --name plan9_invitation_codes
+
+Initialized current SQLite schema at <CHECKOUT>/web/prisma/dev.db
+
+__exit_code__=0
+
+
+===== 12-db-seed-exit.log =====
+
+> web@0.1.0 db:seed <CHECKOUT>/web
+> tsx prisma/seed.ts
+
+
+__exit_code__=0
+
+
+===== 15-production-build.log =====
+Command: NODE_ENV=production LLM_PROVIDER=mock pnpm build
+API keys empty; isolated temporary checkout
+
+> web@0.1.0 build <CHECKOUT>/web
+> next build
+
+▲ Next.js 16.2.10 (Turbopack)
+- Environments: .env
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 15.5s
+  Running TypeScript ...
+  Finished TypeScript in 43s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/29) ...
+  Generating static pages using 7 workers (7/29)
+  Generating static pages using 7 workers (14/29)
+  Generating static pages using 7 workers (21/29)
+✓ Generating static pages using 7 workers (29/29) in 4.3s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /admin
+├ ƒ /api/account
+├ ƒ /api/account/data
+├ ƒ /api/admin/invitations
+├ ƒ /api/admin/invitations/[id]
+├ ƒ /api/admin/users
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/register
+├ ƒ /api/experiences
+├ ƒ /api/experiences/[id]
+├ ƒ /api/health
+├ ƒ /api/import
+├ ƒ /api/invitations/me
+├ ƒ /api/invitations/redeem
+├ ƒ /api/jd
+├ ƒ /api/match
+├ ƒ /api/profile
+├ ƒ /api/resumes
+├ ƒ /api/resumes/[id]
+├ ƒ /api/rewrite
+├ ƒ /api/rewrite/[id]
+├ ƒ /api/templates
+├ ƒ /library
+├ ○ /login
+├ ƒ /match
+├ ƒ /register
+├ ƒ /resume/[id]
+├ ƒ /resume/[id]/print
+├ ƒ /resumes
+├ ƒ /rewrite/[id]
+└ ƒ /settings
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+__exit_code__=0
+
+
+===== 16-root-test.log =====
+Command: NODE_ENV=test LLM_PROVIDER=mock pnpm test
+API keys empty; isolated temporary checkout
+
+> web@0.1.0 test <CHECKOUT>/web
+> pnpm db:generate && vitest run
+
+
+> web@0.1.0 db:generate <CHECKOUT>/web
+> prisma generate
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to ./node_modules/.pnpm/@prisma+client@6.19.3_prisma@6.19.3_typescript@5.9.3__typescript@5.9.3/node_modules/@prisma/client in 78ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+
+
+ RUN  v4.1.9 <CHECKOUT>/web
+
+
+> web@0.1.0 db:migrate <CHECKOUT>/web
+> tsx scripts/sqlite-migrate.ts --name plan9_invitation_codes
+
+Initialized current SQLite schema at <CHECKOUT>/web/prisma/resumeai.test.db
+ ✓ tests/unit/sqlite-migrate.test.ts (2 tests) 2017ms
+     ✓ applies the selected committed migration once without applying later schema drift  874ms
+     ✓ initializes a fresh SQLite database from the complete current schema  1142ms
+stdout | tests/unit/auth-api.test.ts > registration route > rolls back reservation and all account state after a post-reservation failure
+prisma:error
+Invalid `tx.user.create()` invocation in
+<CHECKOUT>/web/src/lib/invitations/service.ts:172:32
+
+  169
+  170 return db.$transaction(async (tx) => {
+  171   const invitation = code ? await reserveInvitation(tx, { code }) : null;
+→ 172   const user = await tx.user.create(
+Foreign key constraint violated on the foreign key
+
+ ✓ tests/unit/auth-api.test.ts (7 tests) 1395ms
+     ✓ rejects an unavailable supplied code without creating account state  305ms
+ ✓ tests/unit/auth.test.ts (2 tests) 857ms
+     ✓ verifies a hashed password  851ms
+stdout | tests/unit/invitation-service.test.ts > invitation service > retries a generated code collision and persists the next unique code
+prisma:error
+Invalid `db.invitationCode.create()` invocation in
+<CHECKOUT>/web/src/lib/invitations/service.ts:79:38
+
+  76
+  77 for (let attempt = 0; attempt < invitationCodeGenerationAttempts; attempt += 1) {
+  78   try {
+→ 79     return await db.invitationCode.create(
+Unique constraint failed on the fields: (`code`)
+
+stdout | tests/unit/invitation-service.test.ts > invitation service > throws a typed actionable error after generated code collisions are exhausted
+prisma:error
+Invalid `db.invitationCode.create()` invocation in
+<CHECKOUT>/web/src/lib/invitations/service.ts:79:38
+
+  76
+  77 for (let attempt = 0; attempt < invitationCodeGenerationAttempts; attempt += 1) {
+  78   try {
+→ 79     return await db.invitationCode.create(
+Unique constraint failed on the fields: (`code`)
+
+stdout | tests/unit/invitation-service.test.ts > invitation service > throws a typed actionable error after generated code collisions are exhausted
+prisma:error
+Invalid `db.invitationCode.create()` invocation in
+<CHECKOUT>/web/src/lib/invitations/service.ts:79:38
+
+  76
+  77 for (let attempt = 0; attempt < invitationCodeGenerationAttempts; attempt += 1) {
+  78   try {
+→ 79     return await db.invitationCode.create(
+Unique constraint failed on the fields: (`code`)
+
+stdout | tests/unit/invitation-service.test.ts > invitation service > throws a typed actionable error after generated code collisions are exhausted
+prisma:error
+Invalid `db.invitationCode.create()` invocation in
+<CHECKOUT>/web/src/lib/invitations/service.ts:79:38
+
+  76
+  77 for (let attempt = 0; attempt < invitationCodeGenerationAttempts; attempt += 1) {
+  78   try {
+→ 79     return await db.invitationCode.create(
+Unique constraint failed on the fields: (`code`)
+
+stdout | tests/unit/invitation-service.test.ts > invitation service > throws a typed actionable error after generated code collisions are exhausted
+prisma:error
+Invalid `db.invitationCode.create()` invocation in
+<CHECKOUT>/web/src/lib/invitations/service.ts:79:38
+
+  76
+  77 for (let attempt = 0; attempt < invitationCodeGenerationAttempts; attempt += 1) {
+  78   try {
+→ 79     return await db.invitationCode.create(
+Unique constraint failed on the fields: (`code`)
+
+stdout | tests/unit/invitation-service.test.ts > invitation service > throws a typed actionable error after generated code collisions are exhausted
+prisma:error
+Invalid `db.invitationCode.create()` invocation in
+<CHECKOUT>/web/src/lib/invitations/service.ts:79:38
+
+  76
+  77 for (let attempt = 0; attempt < invitationCodeGenerationAttempts; attempt += 1) {
+  78   try {
+→ 79     return await db.invitationCode.create(
+Unique constraint failed on the fields: (`code`)
+
+stdout | tests/unit/invitation-service.test.ts > invitation service > rolls back the capacity reservation when redemption creation fails
+prisma:error
+Invalid `tx.invitationRedemption.create()` invocation in
+<CHECKOUT>/web/src/lib/invitations/service.ts:153:33
+
+  150   tx: Prisma.TransactionClient,
+  151   input: { invitationCodeId: string; userId: string; bonusQuota: number },
+  152 ) {
+→ 153   await tx.invitationRedemption.create(
+Foreign key constraint violated on the foreign key
+
+ ✓ tests/unit/invitation-service.test.ts (19 tests) 92ms
+ ✓ tests/unit/rewrite-service.test.ts (5 tests) 85ms
+ ✓ tests/unit/resume-service.test.ts (4 tests) 41ms
+ ✓ tests/unit/health-route.test.ts (1 test) 48ms
+ ✓ tests/unit/invitation-api.test.ts (4 tests) 30ms
+ ✓ tests/unit/privacy-service.test.ts (2 tests) 38ms
+ ✓ tests/unit/openai-provider.test.ts (1 test) 32ms
+ ✓ tests/unit/template-service.test.ts (3 tests) 22ms
+ ✓ tests/unit/admin-invitations-api.test.ts (5 tests) 26ms
+ ✓ tests/unit/quota.test.ts (5 tests) 18ms
+ ✓ tests/unit/render-blueprint.test.ts (8 tests) 12ms
+ ✓ tests/unit/profile-experience.test.ts (2 tests) 11ms
+ ✓ tests/unit/import-service.test.ts (5 tests) 7ms
+ ✓ tests/unit/env-config.test.ts (7 tests) 5ms
+ ✓ tests/unit/resume-library.test.ts (4 tests) 3ms
+ ✓ tests/unit/global-setup.test.ts (1 test) 3ms
+ ✓ tests/unit/quality-pilot.test.ts (5 tests) 3ms
+ ✓ tests/unit/docx-text.test.ts (1 test) 3ms
+ ✓ tests/unit/smoke-staging.test.ts (2 tests) 3ms
+ ✓ tests/unit/llm-mock.test.ts (5 tests) 3ms
+ ✓ tests/unit/match-service.test.ts (1 test) 3ms
+ ✓ tests/unit/logger-redaction.test.ts (2 tests) 4ms
+ ✓ tests/unit/resume-render.test.ts (3 tests) 2ms
+ ✓ tests/unit/ui-theme.test.ts (2 tests) 2ms
+ ✓ tests/unit/create-postgres-schema.test.ts (2 tests) 2ms
+ ✓ tests/unit/rate-limit.test.ts (2 tests) 2ms
+ ✓ tests/unit/resume-fit-advisor.test.ts (2 tests) 2ms
+ ✓ tests/unit/admin-invitation-status.test.ts (1 test) 2ms
+
+ Test Files  31 passed (31)
+      Tests  115 passed (115)
+   Start at  20:39:43
+   Duration  11.57s (transform 254ms, setup 0ms, import 1.86s, tests 4.77s, environment 2ms)
+
+
+__exit_code__=0

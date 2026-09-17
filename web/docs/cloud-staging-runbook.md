@@ -1,6 +1,10 @@
 # ResumeAI Cloud Staging Runbook
 
+[根目录 README](../../README.md) · [项目状态](../../docs/project-status.md)
+
 This runbook covers the first cloud staging deployment for pilot users. The target is a single Node.js web service backed by a managed PostgreSQL database.
+
+This is a configuration guide, not evidence that the service is currently online. The committed Blueprint remains a disposable staging configuration: its start command repeats `db:push:prod` (which includes `--accept-data-loss`) and `db:seed` on startup. Before retaining real pilot data, replace that startup path with reviewed PostgreSQL migrations and deliberate account/bootstrap handling. The seed creates a fixed demo account when absent and resets the administrator password from the configured value. This documentation update does not change the Blueprint or deploy the service directly.
 
 ## Target Architecture
 
@@ -14,7 +18,7 @@ This runbook covers the first cloud staging deployment for pilot users. The targ
 
 Choose a host that supports:
 
-- Node.js 20 or later.
+- Node.js 20.9 or later.
 - `pnpm install --frozen-lockfile` during build.
 - A release or pre-start command for database migrations.
 - Persistent environment variables.
@@ -62,7 +66,7 @@ pnpm build
 
 ## Release And Start
 
-Apply the generated PostgreSQL schema before the service accepts traffic:
+For a disposable staging bootstrap only, apply the generated PostgreSQL schema before the service accepts traffic:
 
 ```bash
 pnpm db:push:prod
@@ -72,7 +76,7 @@ pnpm start
 
 `pnpm db:generate:prod`, `pnpm db:push:prod`, and `pnpm db:migrate:prod` generate `prisma/generated/schema.postgres.prisma` from `prisma/schema.prisma`. Do not edit the Prisma datasource provider by hand.
 
-For the free Render staging trial, use `pnpm db:push:prod` because the existing local migration history was created for SQLite bootstrap. `pnpm db:migrate:prod` remains the command to use after a proper PostgreSQL migration history exists.
+The current free Render staging Blueprint uses `pnpm db:push:prod` because the committed migration history was created for SQLite bootstrap. That script permits data loss and must not be used for durable data upgrades. `pnpm db:migrate:prod` is the command to use only after a proper PostgreSQL migration history exists; generating the schema alone does not create that history.
 
 ## Render Blueprint Deployment
 

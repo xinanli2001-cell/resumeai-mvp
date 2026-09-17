@@ -1,5 +1,7 @@
 # Agent Handoff：AI 简历修改工具
 
+> **历史记录（2026-09-17 标注）**：以下状态、数据库处理方式、测试数字和工具步骤属于早期实施阶段，部分已被后续实现取代。当前入口为 [根 README](../../../README.md)、[当前交接说明](../../../AGENT_HANDOFF.md) 和 [项目状态](../../project-status.md)。不要直接执行本文中的重置数据库或启动旧计划步骤。
+
 日期：2026-07-03（2026-07-04 更新）  
 工作目录：`/Users/lixinan/Desktop/简历修改工具`  
 当前状态：**Plan 1（MVP Foundation）已实现完成并通过验收**；Plan 2（AI Matching and Rewrite）计划与验收标准已写好，待执行。  

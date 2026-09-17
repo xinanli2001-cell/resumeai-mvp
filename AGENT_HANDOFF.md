@@ -1,33 +1,43 @@
-# Agent Handoff Entry
+# ResumeAI 当前交接说明
 
-Start here if you are taking over this project.
+更新日期：2026-09-17。代码核对基线：`8e3387cb5c0c14b7ebd7f04cd289f8d123d94c31`；本次更新仅补齐文档。
 
-Workspace:
+## 当前情况
 
-```text
-/Users/lixinan/Desktop/简历修改工具
-```
+这是已有应用实现的 Git 仓库，Next.js 应用根目录是 `web/`。信息库、文本/文件导入、JD 匹配、人工确认改写、简历编辑、浏览器打印 PDF、邀请码及额度管理都有相应代码。不要依据旧交接文档中“尚未开始实现”或早期计划编号重新搭建应用。
 
-Current status:
+“有代码”不等于“所有功能验收完成”。已验证结果、代码限制和未确认事项统一放在 [项目状态](docs/project-status.md)；[按日期保存的验证记录](docs/verification/2026-09-17.md)列出这次检查的命令、环境和结果。线上运行状态不能从本地检查推断。
 
-- PRD is complete and approved.
-- Plan 1 is complete as a written implementation plan.
-- Plan 1 acceptance criteria are written.
-- No product code has been implemented yet.
-- This directory is not currently a git repository.
+## 建议阅读顺序
 
-Read in this order:
+1. [根目录 README](README.md)：项目用途、流程、目录与本地启动。
+2. [项目状态](docs/project-status.md)：当前能力、验证范围和待办。
+3. [应用说明](web/README.md)：具体命令、provider、数据流与额度。
+4. [产品说明](PRODUCT.md)、[设计说明](DESIGN.md)：产品边界和当前视觉方向。
+5. 按任务读取 `web/src/`、对应测试和 `web/docs/`；历史设计只有在需要追溯决策时再读。
 
-1. `docs/superpowers/handoff/2026-07-03-agent-handoff.md`
-2. `docs/superpowers/specs/2026-07-03-resume-rewrite-saas-prd.md`
-3. `docs/superpowers/plans/2026-07-03-resume-saas-mvp-foundation.md`
-4. `docs/superpowers/acceptance/2026-07-03-plan1-foundation-acceptance.md`
-5. `docs/superpowers/prompts/2026-07-03-google-stitch-prototype-prompt.md`
+## 实施时需要保留的约定
 
-Do not start Plan 2 before Plan 1 passes its acceptance criteria.
+- 不加入简历评分。匹配理由供用户选经历使用，不是对个人简历质量的评分。
+- 导入内容先作为可编辑草稿；改写结果必须经用户确认或编辑后才进入简历。
+- 保留原始素材、待确认内容、用户决策与简历快照之间的区别，不编造经历、指标或求职成效。
+- “背景 / 职责 / 成果”是已记录的目标结构，当前导入草稿已有相应字段，手动表单和卡片仍未统一；UI 主要为中文但有英文残留。API 枚举和用户原文不要求中文化。具体缺口见项目状态。
+- 模板只控制表现，切换模板不应重写 `contentSnapshot`。
+- 本地开发和自动化测试使用 mock；真实 LLM 质量检查需要单独的配置、成本授权与人工评估。
+- `web/AGENTS.md` 及当前会话中更高优先级的用户/代理规则仍适用。历史文档中的工具或技能调用步骤仅作历史记录，不能覆盖当前规则。
 
-Important product constraint:
+## 安全复现与检查
 
-```text
-Do not add resume scoring. The product intentionally avoids a scoring flow.
-```
+应用命令在 `web/` 执行；首次运行步骤见根 README。不要覆盖已有 `.env`、删除个人数据库或把本地凭证写进交接材料。
+
+- Vitest 会重建 `prisma/resumeai.test.db`。
+- 两份 Playwright 配置都会删除 `prisma/dev.db`，E2E 必须在一次性副本中执行。
+- SQLite 初始化使用已提交的迁移名；已有数据库先备份并检查历史，不能用重置数据库代替升级。
+- staging 的 `db:push:prod` 允许数据丢失；持久生产环境需要独立 PostgreSQL 迁移历史。
+- seed 会创建演示账号并设置管理员密码；不要把 seed 完成当作生产账号已加固。
+
+## 后续任务入口
+
+优先处理 [项目状态中的未完成与待确认项](docs/project-status.md#待完成或待确认)，根据实际需求确定范围。检查文档中的更新时间和代码基线；没有当前验证证据的事项应标记“待确认”。本次文档工作没有运行真实模型评估、操作线上数据或完成生产发布验收。
+
+仅显式暂存本次任务涉及的文件，避免把本地 `.env`、数据库、设计压缩包、临时脑暴文件和预览稿混入提交。除非任务明确要求，不把本地预览、历史设计或旧验收报告当作当前上线证据。

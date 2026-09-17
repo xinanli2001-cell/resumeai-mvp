@@ -1,5 +1,7 @@
 # ResumeAI Deployment Guide
 
+[根目录 README](../../README.md) · [项目现状](../../docs/project-status.md)
+
 This app keeps SQLite for local development. Production should use PostgreSQL with the same Prisma models.
 
 ## Required Environment
@@ -39,19 +41,21 @@ pnpm db:generate:prod
 
 This writes `prisma/generated/schema.postgres.prisma` with only the datasource provider switched to PostgreSQL. The models use Prisma `String`, enums, relations, and `Json` fields and do not depend on SQLite-only column types.
 
-Apply production migrations with:
+The committed migration history under `prisma/migrations/` is SQLite-oriented. Before a durable PostgreSQL launch, create and review a PostgreSQL migration history from the generated PostgreSQL schema; `pnpm db:migrate:prod` only applies an existing PostgreSQL migration history and does not convert the committed SQLite history automatically.
+
+After that PostgreSQL migration history exists, apply it with:
 
 ```bash
 pnpm db:migrate:prod
 ```
 
-For the temporary free Render staging trial, use:
+For a disposable, one-time free Render staging trial with no PostgreSQL migration history yet, use:
 
 ```bash
 pnpm db:push:prod
 ```
 
-Do not use `pnpm db:push:prod` for a durable production launch; create a proper PostgreSQL migration history first. Do not edit the datasource provider by hand, and do not use `scripts/sqlite-migrate.ts` in production. That script is only for the local SQLite development database.
+This script runs `prisma db push --accept-data-loss`; use it only for that one-time staging bootstrap. Do not use it for a durable staging or production launch, or for repeated upgrades. Do not edit the datasource provider by hand, and do not use `scripts/sqlite-migrate.ts` in production. That script is only for the local SQLite development database.
 
 ## Build And Start
 
@@ -64,7 +68,7 @@ pnpm db:seed
 pnpm start
 ```
 
-`pnpm db:seed` is idempotent for the admin account and system templates. Set a strong `ADMIN_PASSWORD` for the first production seed.
+`pnpm db:seed` is idempotent for the admin account and system templates, but it also creates the fixed `student@example.com` demo user when absent and updates an existing admin's password to the current `ADMIN_PASSWORD` value (or the code default when it is unset). Seed data is for local/demo setup and is not a production safety guarantee; review the demo account and admin bootstrap behavior before production use. Set a strong `ADMIN_PASSWORD` for the first production seed.
 
 For the first managed PostgreSQL staging deployment, follow `docs/cloud-staging-runbook.md`.
 

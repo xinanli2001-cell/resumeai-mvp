@@ -1,24 +1,29 @@
 # Pilot Readiness Checklist
 
+[根目录 README](../../README.md) · [项目现状](../../docs/project-status.md)
+
 Use this checklist before handing ResumeAI to first testers.
 
 ## Setup
 
+Run these commands from the `web/` directory. The local workflow requires Node.js >=20.9, pnpm, and the `sqlite3` command-line tool.
+
 - Install dependencies with `pnpm install`.
-- Copy `.env.example` to `.env`.
+- Copy `.env.example` to `.env` only when `.env` does not already exist; do not overwrite an existing `.env`.
 - Keep `LLM_PROVIDER="mock"` for offline demos and automated tests.
 - Use `LLM_PROVIDER="openai"` only when `OPENAI_API_KEY` is configured for multimodal resume imports.
 - Deploy closed-beta staging with `REGISTRATION_MODE="invite_only"` from the
   start. Sign in as the seeded administrator and create the first active code
   before inviting testers. Use `open` only when public registration is
   explicitly approved.
-- Rebuild a clean local database with:
+- For a new local database, apply the committed invitation-code migration with:
 
 ```bash
-rm -f prisma/dev.db
-pnpm db:migrate --name plan3_editor_templates
+pnpm db:migrate --name plan9_invitation_codes
 pnpm db:seed
 ```
+
+If `prisma/dev.db` already contains data, run `pnpm db:backup` first and upgrade through the committed migration history. Do not delete and blindly reinitialize an existing database.
 
 ## Release Gates
 
@@ -27,11 +32,16 @@ Run these before every pilot build:
 ```bash
 pnpm test
 pnpm typecheck
-pnpm build
-pnpm test:e2e
+NODE_ENV=production pnpm build
 ```
 
-All four commands must pass.
+**Run E2E in a disposable checkout or dedicated worktree.** The configuration deletes `prisma/dev.db` before rebuilding the database; do not run it in place when that local database must be preserved.
+
+```bash
+E2E_PORT=3100 E2E_INVITE_PORT=3101 pnpm test:e2e
+```
+
+All four commands must pass before a pilot build is accepted. See the current project status for which checks have actually been run.
 
 ## Test User Script
 

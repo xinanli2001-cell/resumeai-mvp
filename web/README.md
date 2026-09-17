@@ -1,5 +1,7 @@
 # ResumeAI MVP
 
+[根目录 README](../README.md) · [项目现状](../docs/project-status.md)
+
 Plan 1 builds the SaaS foundation for the AI resume rewriting product: auth, user-isolated personal information library, quota tracking, and a minimal admin dashboard.
 
 Plan 2 adds the AI middle loop: free-text import, structured experience confirmation, JD parsing, deterministic experience matching, and per-experience STAR rewrite confirmation.
@@ -20,15 +22,20 @@ This app intentionally does not include resume scoring. Server-side one-click PD
 
 ## Local Setup
 
+Run these commands from the `web/` directory. The local workflow requires Node.js >=20.9, pnpm, and the `sqlite3` command-line tool.
+
+Copy `.env.example` to `.env` only when `.env` does not already exist; do not overwrite an existing `.env`. For a new local database, apply the committed invitation-code migration as follows:
+
 ```bash
-cp .env.example .env
-pnpm install
+test -e .env || cp .env.example .env
+pnpm install --frozen-lockfile
 pnpm db:generate
-rm -f prisma/dev.db
-pnpm db:migrate --name plan3_editor_templates
+pnpm db:migrate --name plan9_invitation_codes
 pnpm db:seed
 pnpm dev
 ```
+
+If `prisma/dev.db` already contains data, back it up first with `pnpm db:backup`, then upgrade it through the committed migration history. Do not delete and blindly reinitialize an existing database.
 
 Open `http://localhost:3000`.
 
@@ -57,9 +64,11 @@ The app uses:
 
 - DeepSeek only when `LLM_PROVIDER="deepseek"` and `DEEPSEEK_API_KEY` is non-empty.
 - OpenAI only when `LLM_PROVIDER="openai"` and `OPENAI_API_KEY` is non-empty.
-- The deterministic mock provider otherwise, including tests and local no-key development, so no LLM network calls are made.
+- `LLM_PROVIDER="mock"` selects the deterministic mock provider. In local development, selecting DeepSeek/OpenAI without a matching key also falls back to mock. In production, environment validation rejects the selected real provider's missing key before fallback can occur.
 
-Uploaded resume parsing uses a hybrid path. DOCX uploads first run local `word/document.xml` text extraction and use the normal text import path when the extracted text is usable. If local DOCX extraction fails or is too sparse, the app falls back to provider file input. OpenAI powers the file-input path through the Responses API: PDF uploads use file input with page-image detail, image uploads use vision input, and DOC/TXT uploads use document text extraction. Uploaded output still becomes an editable draft only; users must confirm each素材纸 before it is saved.
+Uploaded resume parsing uses a hybrid path. TXT uploads are decoded locally and passed to the text provider. DOCX uploads first run local `word/document.xml` extraction and use the text path when the extracted text is usable. If local DOCX extraction fails or is too sparse, the app falls back to provider file input. PDF, DOC, image, and fallback DOCX input currently require OpenAI with a key: the adapter sends documents as `input_file` and images as `input_image` to the Responses API. These code paths do not by themselves prove that every real document is parsed correctly. Uploaded output becomes an editable draft only; users must confirm each experience before it is saved.
+
+Accepted files are PDF, DOC, DOCX, TXT, JPEG, PNG, and WEBP, subject to the API MIME-type whitelist. `MAX_RESUME_FILE_BYTES` defaults to 15 MiB; text requests use the separate `MAX_TEXT_BYTES` limit of 20,000 bytes.
 
 ## Plan 2 Flow
 
@@ -72,7 +81,7 @@ Uploaded resume parsing uses a hybrid path. DOCX uploads first run local `word/d
 
 - `/resumes`: lists the current user's saved resume versions.
 - `/resume/[id]`: left side shows the personal library as read-only reference; right side edits and previews the resume snapshot.
-- Resume content comes only from confirmed rewrite blocks: `ACCEPTED` uses `rewrittenText`, `EDITED` uses `userEditedText`.
+- When a resume is created from a rewrite session, its initial content comes only from confirmed rewrite blocks: `ACCEPTED` uses `rewrittenText`, `EDITED` uses `userEditedText`. The editor can subsequently add saved library experiences and user-written sections.
 - Resume content is a snapshot. Later edits to the personal library or source rewrite session do not rewrite an already saved resume.
 - Users can reorder sections, show or hide sections, inline edit section titles and item text, switch templates, customize presentation settings, and save the current presentation as "my template".
 - Templates are presentation-only. Switching or customizing a template changes preview styling and `templateId`, not `contentSnapshot`.
@@ -121,11 +130,11 @@ Uploaded resume parsing uses a hybrid path. DOCX uploads first run local `word/d
 
 Quota usage is recorded as:
 
-- `import`: 1 credit per free-text breakdown.
+- `import`: 1 credit per successful text or resume-file breakdown.
 - `jd_parse`: 1 credit per JD parse.
 - `rewrite`: 1 credit per selected experience block.
 
-Matching does not call the LLM and does not consume quota. Admin users are not quota-limited.
+Matching does not call the LLM and does not consume quota. Failed actions are logged without increasing `quotaUsed`; successful actions consume the corresponding units for ordinary users. Admin users are not quota-limited.
 
 ## Checks
 
@@ -133,13 +142,18 @@ Matching does not call the LLM and does not consume quota. Admin users are not q
 pnpm validate:render
 pnpm test
 pnpm typecheck
-pnpm build
-pnpm test:e2e
+NODE_ENV=production pnpm build
 ```
 
-The e2e tests start a local Next dev server, reset the SQLite database, seed accounts, register users, verify the Plan 1 library/admin flow, run the Plan 2 mock AI import-to-rewrite smoke flow, run the Plan 3 rewrite-to-resume editor persistence flow, run the Plan 4 hardening smoke flow, generate a Plan 5 PDF export artifact, and cover the Plan 6 editor V1 library-add/custom-section flow.
+Set `NODE_ENV=production` for the build even if the current terminal exports a development/test value. Unit tests reset the dedicated `prisma/resumeai.test.db`.
 
-If port 3000 is already occupied, run e2e with `E2E_PORT=3001 pnpm test:e2e`.
+**Run E2E only in a disposable checkout or dedicated worktree.** The configuration starts a local Next dev server and deletes `prisma/dev.db` before rebuilding the database. It is not safe in a working directory whose local database must be preserved. The suite seeds accounts, registers users, verifies the Plan 1 library/admin flow, runs the Plan 2 mock AI import-to-rewrite smoke flow, runs the Plan 3 rewrite-to-resume editor persistence flow, runs the Plan 4 hardening smoke flow, generates a Plan 5 PDF export artifact, and covers the Plan 6 editor V1 library-add/custom-section flow.
+
+Use two available ports in that disposable checkout:
+
+```bash
+E2E_PORT=3100 E2E_INVITE_PORT=3101 pnpm test:e2e
+```
 
 ## Notes
 
