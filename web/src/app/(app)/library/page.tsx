@@ -1,3 +1,4 @@
+import { getProvider } from "@/lib/llm/provider";
 import { requireUser } from "@/lib/auth/guards";
 import { listExperiences } from "@/lib/experience/experience-service";
 import { getProfile } from "@/lib/profile/profile-service";
@@ -9,6 +10,7 @@ export default async function LibraryPage() {
 
   return (
     <LibraryClient
+      supportsFileAnalysis={Boolean(getProvider().extractStructuredExperienceFromFile)}
       initialProfile={{
         name: profile.name,
         location: profile.location,

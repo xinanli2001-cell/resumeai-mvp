@@ -16,16 +16,22 @@ The generated `prisma/postgres/schema.prisma` uses the same models as the SQLite
 
 ## Back up before upgrading
 
-Pause writes. Take a provider snapshot if available, and verify a logical backup by restoring into a separate empty database. Use libpq connection URLs for these commands, without Prisma-only query parameters such as `schema=public`. Keep dumps private and outside the repository. Schedule regular backups for persistent data.
+For an upgrade, pause writes and take a provider snapshot if available. From `web/`, run `pnpm db:backup` on a trusted machine. An exported `DATABASE_URL` takes precedence over `.env`. Check which database you selected before running the command.
+
+- SQLite uses the online backup API through `sqlite3`. To test recovery, open the copy separately and run `PRAGMA integrity_check`.
+- PostgreSQL needs a compatible `pg_dump` on PATH. The command exports the whole database in custom format, including migration history. The Prisma `schema` parameter does not narrow the backup. Use TLS with certificate verification for external connections.
+- The command writes a private file under `backups/` and refuses to overwrite an existing snapshot. Move a copy to protected storage outside the repository. Dumps contain account and resume data. File permissions alone do not encrypt them.
+
+For PostgreSQL, verify recovery in a separate empty database. Supply the restore password via libpq or a private `.pgpass` file. Keep credentials and Prisma-specific parameters out of `PG_RESTORE_TEST_URL`.
 
 ```bash
-umask 077
-dump="resumeai-$(date +%Y%m%d%H%M%S).dump"
-pg_dump --format=custom --file="$dump" "$PG_BACKUP_URL"
-pg_restore --exit-on-error --no-owner --no-acl --dbname="$PG_RESTORE_TEST_URL" "$dump"
+export BACKUP_TIMESTAMP="$(date +%Y%m%d%H%M%S)"
+pnpm db:backup &&
+  pg_restore --exit-on-error --no-owner --no-acl --dbname="$PG_RESTORE_TEST_URL" \
+    "backups/resumeai-postgres-${BACKUP_TIMESTAMP}.dump"
 ```
 
-Check representative user, resume and invitation counts in the restored copy. For local SQLite, stop writes and use `pnpm db:backup` before upgrades.
+Check migration history and representative account, template, resume and invitation counts in the restored copy. A manual snapshot only covers data present at export time. Arrange recurring backups and a persistent database before accepting important user data.
 
 ## Choose the migration path
 

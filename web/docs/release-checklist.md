@@ -37,6 +37,6 @@ Complete every gate before a production release.
 - `pnpm test` exits 0.
 - `pnpm typecheck` exits 0.
 - `NODE_ENV=production pnpm build` exits 0.
-- `pnpm test:e2e` exits 0 in a disposable checkout; the current E2E configuration deletes `prisma/dev.db`.
+- `pnpm test:e2e` passes in both registration modes and preserves the development database.
 - Browser print-to-PDF export has been manually verified through `/resume/[id]/print`.
 - Resume file import is covered by the current product scope; Word/PDF template upload parsing remains out of scope. No resume scoring, payments, or template marketplace scope has slipped into the release.

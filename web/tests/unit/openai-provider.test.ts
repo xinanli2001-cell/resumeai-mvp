@@ -13,7 +13,10 @@ describe("OpenAILLMProvider", () => {
     vi.restoreAllMocks();
   });
 
-  it("uses the advanced multimodal model and original image detail for uploaded resume images", async () => {
+  it.each([
+    ["resume.png", "image/png", "input_image", "original"],
+    ["resume.pdf", "application/pdf", "input_file", "high"],
+  ])("sends %s using the configured multimodal model", async (filename, mimeType, type, detail) => {
     process.env = {
       ...originalEnv,
       DATABASE_URL: "file:./dev.db",
@@ -34,17 +37,17 @@ describe("OpenAILLMProvider", () => {
     }) as typeof fetch;
 
     await new OpenAILLMProvider().extractStructuredExperienceFromFile({
-      filename: "resume.png",
-      mimeType: "image/png",
-      dataBase64: Buffer.from("fake image").toString("base64"),
+      filename,
+      mimeType,
+      dataBase64: Buffer.from("synthetic file").toString("base64"),
     });
 
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ model: "gpt-5.6" });
     const input = (requests[0] as { input: Array<{ content: unknown[] }> }).input;
     expect(input[0].content[0]).toMatchObject({
-      type: "input_image",
-      detail: "original",
+      type,
+      detail,
     });
   });
 });

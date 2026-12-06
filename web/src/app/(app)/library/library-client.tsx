@@ -65,9 +65,11 @@ function csv(value: string) {
 }
 
 export function LibraryClient({
+  supportsFileAnalysis,
   initialProfile,
   initialExperiences,
 }: {
+  supportsFileAnalysis: boolean;
   initialProfile: ProfileForm;
   initialExperiences: ExperienceItem[];
 }) {
@@ -184,6 +186,7 @@ export function LibraryClient({
         {importOpen ? (
           <div className="mx-auto w-full max-w-4xl px-5 pb-8 md:px-8">
             <ImportDialog
+              supportsFileAnalysis={supportsFileAnalysis}
               open={importOpen}
               onOpenChange={setImportOpen}
               onSaved={(experience) => setExperiences((current) => [experience, ...current])}
@@ -227,6 +230,7 @@ export function LibraryClient({
       <div className="grid gap-5 xl:grid-cols-[minmax(340px,420px)_1fr]">
         <section className="space-y-6">
         <ImportDialog
+          supportsFileAnalysis={supportsFileAnalysis}
           open={importOpen}
           onOpenChange={setImportOpen}
           onSaved={(experience) => setExperiences((current) => [experience, ...current])}

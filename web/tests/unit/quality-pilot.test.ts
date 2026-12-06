@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { runQualityPilot } from "../../scripts/real-ai-quality-pilot";
+import { resetEnvForTests } from "../../src/lib/config/env";
+import { describe, expect, it, vi } from "vitest";
 import {
   QualityPilotFixtureSchema,
   evaluateQualityPilot,
@@ -82,14 +84,18 @@ describe("real AI quality pilot", () => {
     expect(target.DEEPSEEK_API_KEY).toBe("runtime-secret");
   });
 
-  it("rejects a quality pilot unless DeepSeek and a key are explicitly configured", () => {
+  it("rejects a quality pilot unless a supported real provider and its key are configured", () => {
     expect(() => assertRealQualityPilotConfig({ provider: "mock", hasApiKey: true })).toThrow(
-      "LLM_PROVIDER=deepseek",
+      "LLM_PROVIDER=deepseek or openai",
     );
     expect(() => assertRealQualityPilotConfig({ provider: "deepseek", hasApiKey: false })).toThrow(
       "DEEPSEEK_API_KEY",
     );
     expect(() => assertRealQualityPilotConfig({ provider: "deepseek", hasApiKey: true })).not.toThrow();
+    expect(() => assertRealQualityPilotConfig({ provider: "openai", hasApiKey: false })).toThrow(
+      "OPENAI_API_KEY",
+    );
+    expect(() => assertRealQualityPilotConfig({ provider: "openai", hasApiKey: true })).not.toThrow();
   });
 
   it("fails a rewrite that contains a prohibited unsupported claim", () => {
@@ -148,13 +154,57 @@ describe("real AI quality pilot", () => {
         importResult,
         jdResult,
         rewriteResult: {
-          rewrittenText: "Authorization: Bearer sk-secret-value-1234567890",
+          rewrittenText: "Authorization: Bearer sk-secret-value-1234567890 OPENAI_API_KEY=custom-secret-value",
           pendingClaims: [],
         },
       },
     });
 
     expect(report).not.toContain("sk-secret-value-1234567890");
+    expect(report).not.toContain("custom-secret-value");
     expect(report).toContain("[REDACTED]");
   });
+
+  it("renders OpenAI as the configured real provider", () => {
+    const report = renderQualityPilotReport({
+      generatedAt: "2026-07-16T00:00:00.000Z",
+      providerName: "openai",
+      model: "gpt-5.6",
+      evaluation: { checks: [], summary: { pass: 0, warning: 0, fail: 0 } },
+      outputs: { importResult, jdResult, rewriteResult: { rewrittenText: "", pendingClaims: [] } },
+    });
+
+    expect(report).toContain("- Provider: openai");
+    expect(report).toContain("- Model: gpt-5.6");
+  });
+});
+
+it.each(["openai", "deepseek"])("runs the %s pilot with the configured model and intercepted responses", async (provider) => {
+  const model = `test-${provider}-model`;
+  const outputs = [importResult, jdResult, {
+    rewrittenText: "Built Resume Match Assistant with TypeScript and PostgreSQL for product teams.",
+    pendingClaims: [],
+  }];
+  const requests: string[] = [];
+  vi.stubEnv("LLM_PROVIDER", provider);
+  vi.stubEnv(`${provider.toUpperCase()}_API_KEY`, "synthetic-key");
+  vi.stubEnv(`${provider.toUpperCase()}_MODEL`, model);
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    requests.push(url);
+    expect(JSON.parse(String(init.body)).model).toBe(model);
+    const content = JSON.stringify(outputs.shift());
+    return Response.json(provider === "openai" ? { output_text: content } : { choices: [{ message: { content } }] });
+  });
+  resetEnvForTests();
+  try {
+    const { evaluation, report } = await runQualityPilot();
+    expect(requests).toHaveLength(3);
+    expect(evaluation.summary.fail).toBe(0);
+    expect(report).toContain(`Provider: ${provider}`);
+    expect(report).toContain(`Model: ${model}`);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    resetEnvForTests();
+  }
 });

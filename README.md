@@ -64,7 +64,7 @@ NODE_ENV=production pnpm build
 
 `pnpm test` 使用独立的 `prisma/resumeai.test.db`，会重置该测试库。构建时显式设置 `NODE_ENV=production`，避免终端遗留的 development/test 值影响构建。构建使用 Google 字体，首次运行可能需要网络访问。
 
-**E2E 只能在一次性检出或副本中运行：** 当前 Playwright 配置会删除并重建 `prisma/dev.db`。不要在保存了个人数据的工作目录执行下面的命令；测试服务应保持 mock provider。
+Playwright 分别重建 `prisma/e2e.test.db` 和 `prisma/invite-e2e.test.db`，使用模拟模型。请勿在这两个测试库中存放个人资料。
 
 ```bash
 E2E_PORT=3100 E2E_INVITE_PORT=3101 pnpm test:e2e

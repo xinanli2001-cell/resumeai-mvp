@@ -101,7 +101,7 @@ describe("breakdownFreeText", () => {
         { filename: "resume.pdf", mimeType: "application/pdf", dataBase64: "JVBERi0=" },
         new MockLLMProvider(),
       ),
-    ).rejects.toThrow("Resume file uploads require LLM_PROVIDER=openai and OPENAI_API_KEY");
+    ).rejects.toThrow("当前无法解析此文件，请粘贴正文或上传 TXT 文件。");
   });
 
   it("returns uploaded resume drafts without persisting anything", async () => {

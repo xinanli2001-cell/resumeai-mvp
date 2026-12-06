@@ -35,7 +35,7 @@ pnpm typecheck
 NODE_ENV=production pnpm build
 ```
 
-**Run E2E in a disposable checkout or dedicated worktree.** The configuration deletes `prisma/dev.db` before rebuilding the database; do not run it in place when that local database must be preserved.
+Playwright resets only its dedicated SQLite files, `prisma/e2e.test.db` and `prisma/invite-e2e.test.db`. Reserve them for tests.
 
 ```bash
 E2E_PORT=3100 E2E_INVITE_PORT=3101 pnpm test:e2e

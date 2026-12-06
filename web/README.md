@@ -48,6 +48,8 @@ Admins have unlimited usage semantics in the quota service and can access `/admi
 
 ## LLM Provider
 
+See the [real AI quality pilot](docs/real-ai-quality-pilot.md) for the optional paid evaluation. Keep free staging on the mock provider.
+
 `.env.example` includes safe defaults:
 
 ```dotenv
@@ -147,7 +149,7 @@ NODE_ENV=production pnpm build
 
 Set `NODE_ENV=production` for the build even if the current terminal exports a development/test value. Unit tests reset the dedicated `prisma/resumeai.test.db`.
 
-**Run E2E only in a disposable checkout or dedicated worktree.** The configuration starts a local Next dev server and deletes `prisma/dev.db` before rebuilding the database. It is not safe in a working directory whose local database must be preserved. The suite seeds accounts, registers users, verifies the Plan 1 library/admin flow, runs the Plan 2 mock AI import-to-rewrite smoke flow, runs the Plan 3 rewrite-to-resume editor persistence flow, runs the Plan 4 hardening smoke flow, generates a Plan 5 PDF export artifact, and covers the Plan 6 editor V1 library-add/custom-section flow.
+Playwright starts a local Next server with the mock provider. The open and invite-only suites reset `prisma/e2e.test.db` and `prisma/invite-e2e.test.db` respectively. Reserve both files for tests. Coverage includes registration, permissions, import, matching, rewrites, editor persistence, templates and PDF export.
 
 Use two available ports in that disposable checkout:
 

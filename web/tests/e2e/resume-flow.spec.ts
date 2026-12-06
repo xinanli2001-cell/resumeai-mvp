@@ -41,7 +41,7 @@ test("rewrite session creates an editable resume that persists template and cont
   await page
     .getByPlaceholder("Paste the target job description...")
     .fill("ML Intern\nBuild Python NLP systems, evaluation dashboards, and explain model behavior.");
-  await page.getByRole("button", { name: "解析并匹配" }).click();
+  await page.getByRole("button", { name: "解析折痕并匹配" }).click();
   await expect(page.getByText("ABSA Project")).toBeVisible();
   await expect(page.getByText("Analytics Dashboard")).toBeVisible();
   const analyticsSelection = page.getByLabel(/Analytics Dashboard/);
@@ -49,18 +49,18 @@ test("rewrite session creates an editable resume that persists template and cont
     await analyticsSelection.check();
   }
   await page.getByLabel("语言").selectOption("BILINGUAL");
-  await page.getByRole("button", { name: /生成改写/ }).click();
+  await page.getByRole("button", { name: /生成折叠版本/ }).click();
   await expect(page).toHaveURL(/\/rewrite\/.+/);
 
-  await expect(page.getByRole("button", { name: "进入简历编辑" })).toBeDisabled();
-  await page.getByRole("button", { name: "确认" }).first().click();
+  await expect(page.getByRole("button", { name: "折成简历草稿" })).toBeDisabled();
+  await page.getByRole("button", { name: "确认采用" }).first().click();
   await expect(page.getByText("确认状态已保存")).toBeVisible();
-  await page.getByRole("button", { name: "确认" }).nth(1).click();
-  await expect(page.getByRole("button", { name: "进入简历编辑" })).toBeEnabled();
-  await page.getByRole("button", { name: "进入简历编辑" }).click();
+  await page.getByRole("button", { name: "确认采用" }).nth(1).click();
+  await expect(page.getByRole("button", { name: "折成简历草稿" })).toBeEnabled();
+  await page.getByRole("button", { name: "折成简历草稿" }).click();
   await expect(page).toHaveURL(/\/resume\/.+/);
 
-  await expect(page.getByText("信息库内容")).toBeVisible();
+  await expect(page.getByText("素材纸抽屉")).toBeVisible();
   await expect(page.getByRole("tab", { name: "内容" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "样式" })).toBeVisible();
   await expect(page.locator(".resume-document")).toBeVisible();

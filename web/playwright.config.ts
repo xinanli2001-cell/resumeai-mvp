@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Playwright workers also use Prisma directly when preparing invitation codes.
+const databaseFile = "e2e.test.db";
+process.env.DATABASE_URL = `file:./${databaseFile}`;
+
 const e2ePort = Number(process.env.E2E_PORT ?? 3000);
 const baseURL = `http://localhost:${e2ePort}`;
 
@@ -13,11 +17,11 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   webServer: {
-    command: `rm -f prisma/dev.db && pnpm db:migrate --name plan3_editor_templates && pnpm db:seed && pnpm exec next dev -p ${e2ePort}`,
+    command: `rm -f prisma/${databaseFile} prisma/${databaseFile}-journal prisma/${databaseFile}-wal prisma/${databaseFile}-shm && pnpm db:migrate --name plan3_editor_templates && pnpm db:seed && pnpm exec next dev -p ${e2ePort}`,
     env: {
       NODE_ENV: "development",
       APP_ENV: "local",
-      DATABASE_URL: "file:./dev.db",
+      DATABASE_URL: process.env.DATABASE_URL,
       SESSION_SECRET: "e2e-local-session-secret-at-least-32-chars",
       LLM_PROVIDER: "mock",
       DEEPSEEK_API_KEY: "",

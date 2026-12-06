@@ -46,7 +46,7 @@ export async function breakdownResumeFile(
   }
 
   if (!provider.extractStructuredExperienceFromFile) {
-    throw new Error("Resume file uploads require LLM_PROVIDER=openai and OPENAI_API_KEY");
+    throw new Error("当前无法解析此文件，请粘贴正文或上传 TXT 文件。");
   }
   return provider.extractStructuredExperienceFromFile(file);
 }

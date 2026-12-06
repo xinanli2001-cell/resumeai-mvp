@@ -41,19 +41,19 @@ test("editor can add library experiences and custom sections to a saved resume",
   await page
     .getByPlaceholder("Paste the target job description...")
     .fill("ML Intern\nBuild Python NLP systems with BERT and model evaluation.");
-  await page.getByRole("button", { name: "解析并匹配" }).click();
+  await page.getByRole("button", { name: "解析折痕并匹配" }).click();
   await expect(page.getByText("ABSA Project")).toBeVisible();
   const volunteerSelection = page.getByLabel(/Volunteer Leadership/);
   if (await volunteerSelection.isChecked()) {
     await volunteerSelection.uncheck();
   }
-  await page.getByRole("button", { name: /生成改写/ }).click();
+  await page.getByRole("button", { name: /生成折叠版本/ }).click();
   await expect(page).toHaveURL(/\/rewrite\/.+/);
 
-  await page.getByRole("button", { name: "确认" }).first().click();
+  await page.getByRole("button", { name: "确认采用" }).first().click();
   await expect(page.getByText("确认状态已保存")).toBeVisible();
-  await expect(page.getByRole("button", { name: "进入简历编辑" })).toBeEnabled();
-  await page.getByRole("button", { name: "进入简历编辑" }).click();
+  await expect(page.getByRole("button", { name: "折成简历草稿" })).toBeEnabled();
+  await page.getByRole("button", { name: "折成简历草稿" }).click();
   await expect(page).toHaveURL(/\/resume\/.+/);
 
   const match = page.url().match(/\/resume\/([^/?#]+)/);

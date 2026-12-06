@@ -31,7 +31,7 @@
 应用命令在 `web/` 执行；首次运行步骤见根 README。不要覆盖已有 `.env`、删除个人数据库或把本地凭证写进交接材料。
 
 - Vitest 会重建 `prisma/resumeai.test.db`。
-- 两份 Playwright 配置都会删除 `prisma/dev.db`，E2E 必须在一次性副本中执行。
+- Playwright 分别重建 `prisma/e2e.test.db` 和 `prisma/invite-e2e.test.db`，使用模拟模型。请勿在这两个测试库中存放个人资料。
 - SQLite 初始化使用已提交的迁移名；已有数据库先备份并检查历史，不能用重置数据库代替升级。
 - PostgreSQL 使用独立迁移历史。旧库先备份、比对并按部署指南登记基线。
 - 共享环境单独初始化管理员和模板。升级后重新登录，核实旧凭据失效。

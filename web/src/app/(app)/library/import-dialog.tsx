@@ -43,11 +43,13 @@ function csv(value: string) {
 }
 
 export function ImportDialog({
+  supportsFileAnalysis,
   onSaved,
   onMessage,
   open: controlledOpen,
   onOpenChange,
 }: {
+  supportsFileAnalysis: boolean;
   onSaved: (experience: SavedExperience) => void;
   onMessage: (message: string) => void;
   open?: boolean;
@@ -175,7 +177,7 @@ export function ImportDialog({
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="text-base font-black">上传或粘贴简历导入素材纸</h2>
-          <p className="text-sm text-[#7a6457]">本地 DOCX 抽取和 AI 文件解析只生成待确认草稿，保存前不会写入正式信息库。</p>
+          <p className="text-sm text-[#7a6457]">导入后请逐条核对草稿，确认保存后才会写入信息库。</p>
         </div>
         <button
           type="button"
@@ -190,7 +192,7 @@ export function ImportDialog({
         <span className="magazine-label">上传简历文件</span>
         <input
           type="file"
-          accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/webp,text/plain"
+          accept={supportsFileAnalysis ? ".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp" : ".txt,.docx"}
           onChange={(event) => {
             setResumeFile(event.target.files?.[0] ?? null);
             setImportMessage("");
@@ -199,7 +201,9 @@ export function ImportDialog({
           className="text-sm text-[#7a6457] file:mr-3 file:rounded-lg file:border-0 file:bg-[#c72413] file:px-3 file:py-2 file:text-sm file:font-bold file:text-white"
         />
         <span className="text-xs leading-5 text-[#7a6457]">
-          DOCX 会先本地抽正文；PDF 会读取文字和页面视觉；图片会走视觉解析。解析结果需要你逐条确认。
+          {supportsFileAnalysis
+            ? "支持 TXT、Word、PDF 和图片。解析时会将正文或文件发送给模型服务。"
+            : "当前仅支持 TXT 和可提取正文的 DOCX。使用 PDF、图片或扫描件时，请粘贴文字。"}
         </span>
         {resumeFile ? (
           <span className="magazine-chip w-fit px-2 py-1">
