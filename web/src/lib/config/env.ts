@@ -20,12 +20,19 @@ const RawEnvSchema = z.object({
 
 export type AppEnv = z.infer<typeof RawEnvSchema>;
 
+export function validateSessionSecret(secret: string) {
+  if (secret.trim().length < 32) {
+    throw new Error("SESSION_SECRET must be >= 32 chars in production");
+  }
+  if (secret === "replace-with-at-least-32-random-characters" || secret.startsWith("<generate ")) {
+    throw new Error("Replace the example SESSION_SECRET with a private random value");
+  }
+}
+
 export function loadEnv() {
   const parsed = RawEnvSchema.parse(process.env);
   if (parsed.NODE_ENV === "production") {
-    if (parsed.SESSION_SECRET.length < 32) {
-      throw new Error("SESSION_SECRET must be >= 32 chars in production");
-    }
+    validateSessionSecret(parsed.SESSION_SECRET);
     if (parsed.LLM_PROVIDER === "deepseek" && !parsed.DEEPSEEK_API_KEY) {
       throw new Error("DEEPSEEK_API_KEY required when LLM_PROVIDER=deepseek in production");
     }

@@ -2,6 +2,7 @@
   "name": "web",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.33.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,10 +13,9 @@
     "test:watch": "vitest",
     "test:e2e": "pnpm db:generate && playwright test && playwright test --config playwright.invite-only.config.ts",
     "db:generate": "prisma generate",
-    "db:generate:prod": "tsx scripts/create-postgres-schema.ts && prisma generate --schema prisma/generated/schema.postgres.prisma",
+    "db:generate:prod": "tsx scripts/create-postgres-schema.ts && prisma generate --schema prisma/postgres/schema.prisma",
     "db:migrate": "tsx scripts/sqlite-migrate.ts",
-    "db:migrate:prod": "tsx scripts/create-postgres-schema.ts && prisma migrate deploy --schema prisma/generated/schema.postgres.prisma",
-    "db:push:prod": "tsx scripts/create-postgres-schema.ts && prisma db push --accept-data-loss --schema prisma/generated/schema.postgres.prisma",
+    "db:migrate:prod": "tsx scripts/create-postgres-schema.ts && prisma migrate deploy --schema prisma/postgres/schema.prisma",
     "db:seed": "tsx prisma/seed.ts",
     "db:backup": "tsx scripts/backup.ts",
     "quality:pilot": "tsx scripts/real-ai-quality-pilot.ts",
@@ -26,10 +26,10 @@
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.3",
-    "next": "16.2.10",
+    "next": "16.5.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",
@@ -39,7 +39,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.3",
     "eslint": "^9",
-    "eslint-config-next": "16.2.10",
+    "eslint-config-next": "16.5.0",
     "jsdom": "^29.1.1",
     "playwright": "^1.61.1",
     "prisma": "^6.19.3",

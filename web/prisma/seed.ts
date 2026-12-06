@@ -1,56 +1,87 @@
 import bcrypt from "bcryptjs";
+import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { db } from "../src/lib/db";
+import { isLegacyDemoEmail, isLegacyDemoPassword } from "../src/lib/auth/password";
+
+function requiredCredential(name: "ADMIN_EMAIL" | "ADMIN_PASSWORD" | "DEMO_USER_EMAIL" | "DEMO_USER_PASSWORD") {
+  const value = process.env[name];
+  if (!value?.trim()) throw new Error(`${name} is required for database seeding`);
+  return value;
+}
+
+function validatePassword(name: "ADMIN_PASSWORD" | "DEMO_USER_PASSWORD", password: string) {
+  if (password.length < 12) throw new Error(`${name} must be at least 12 characters`);
+  if (isLegacyDemoPassword(password)) {
+    throw new Error(`${name} must not use a historical demo password`);
+  }
+}
+
+function seedEmail(name: "ADMIN_EMAIL" | "DEMO_USER_EMAIL") {
+  const email = requiredCredential(name).trim().toLowerCase();
+  if (!z.email().safeParse(email).success) throw new Error(`${name} must be a valid email`);
+  if (isLegacyDemoEmail(email)) throw new Error(`${name} must not reuse a historical demo account`);
+  return email;
+}
+
+async function createUserIfMissing(data: Omit<Prisma.UserCreateInput, "passwordHash">, password: string) {
+  const existing = await db.user.findUnique({ where: { email: data.email } });
+  if (existing) {
+    if (existing.role !== data.role) throw new Error(`Refusing to change role for ${data.email}`);
+    return;
+  }
+  await db.user.create({ data: { ...data, passwordHash: await bcrypt.hash(password, 12) } });
+}
 
 async function main() {
-  const adminEmail = process.env.ADMIN_EMAIL ?? "admin@example.com";
-  const adminPassword = process.env.ADMIN_PASSWORD ?? "ChangeMe123!";
-  const passwordHash = await bcrypt.hash(adminPassword, 12);
+  const seedDemo = process.env.SEED_DEMO === "true";
+  const local = process.env.APP_ENV === "local" && process.env.NODE_ENV !== "production"
+    && process.env.DATABASE_URL?.startsWith("file:");
+  if (seedDemo && !local) throw new Error("Demo account seeding requires local SQLite");
 
-  await db.user.upsert({
-    where: { email: adminEmail },
-    update: { role: "ADMIN", quotaLimit: 999999, passwordHash },
-    create: {
-      email: adminEmail,
-      passwordHash,
-      role: "ADMIN",
-      quotaLimit: 999999,
-      profile: { create: { name: "Admin", contactEmail: adminEmail, languages: [] } },
-    },
-  });
+  const adminEmail = seedEmail("ADMIN_EMAIL");
+  const adminPassword = requiredCredential("ADMIN_PASSWORD");
+  validatePassword("ADMIN_PASSWORD", adminPassword);
+  const demoEmail = seedDemo ? seedEmail("DEMO_USER_EMAIL") : undefined;
+  const demoPassword = seedDemo ? requiredCredential("DEMO_USER_PASSWORD") : undefined;
+  if (demoEmail === adminEmail) throw new Error("Use a separate email for the demo user");
+  if (demoPassword) validatePassword("DEMO_USER_PASSWORD", demoPassword);
 
-  await db.user.upsert({
-    where: { email: "student@example.com" },
-    update: {},
-    create: {
-      email: "student@example.com",
-      passwordHash: await bcrypt.hash("Student123!", 12),
+  await createUserIfMissing({
+    email: adminEmail,
+    role: "ADMIN",
+    quotaLimit: 999999,
+    profile: { create: { name: "Admin", contactEmail: adminEmail, languages: [] } },
+  }, adminPassword);
+
+  if (demoEmail && demoPassword) {
+    await createUserIfMissing({
+      email: demoEmail,
+      role: "USER",
       quotaLimit: 20,
       profile: {
         create: {
           name: "Demo Student",
           location: "Sydney",
           targetTitle: "AI Engineer Intern",
-          contactEmail: "student@example.com",
+          contactEmail: demoEmail,
           languages: ["English", "Mandarin"],
         },
       },
       experiences: {
-        create: [
-          {
-            type: "PROJECT",
-            title: "Aspect-Based Sentiment Analysis",
-            role: "Project Lead",
-            rawText:
-              "Built ABSA workflow with data cleaning, model evaluation, and error analysis.",
-            structuredFields: {},
-            skills: ["Python", "BERT", "RoBERTa"],
-            tags: ["NLP", "Machine Learning"],
-            metrics: [],
-          },
-        ],
+        create: {
+          type: "PROJECT",
+          title: "Aspect-Based Sentiment Analysis",
+          role: "Project Lead",
+          rawText: "Built ABSA workflow with data cleaning, model evaluation, and error analysis.",
+          structuredFields: {},
+          skills: ["Python", "BERT", "RoBERTa"],
+          tags: ["NLP", "Machine Learning"],
+          metrics: [],
+        },
       },
-    },
-  });
+    }, demoPassword);
+  }
 
   await db.template.upsert({
     where: { id: "system-zh-compact" },

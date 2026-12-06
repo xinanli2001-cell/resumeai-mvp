@@ -38,6 +38,7 @@ git clone https://github.com/xinanli2001-cell/resumeai-mvp.git
 cd resumeai-mvp/web
 pnpm install --frozen-lockfile
 test -f .env || cp .env.example .env
+# 在 .env 中设置独立的 SESSION_SECRET、ADMIN_EMAIL 和 ADMIN_PASSWORD
 pnpm db:generate
 pnpm db:migrate --name plan9_invitation_codes
 pnpm db:seed
@@ -46,7 +47,7 @@ pnpm dev
 
 打开 <http://localhost:3000>。保留示例中的 `LLM_PROVIDER="mock"` 可体验本地流程，无需模型密钥；这不能验证真实 AI 输出质量。生产环境显式选择 OpenAI 或 DeepSeek 后，缺少对应密钥会报错。真实模型配置见[应用说明](web/README.md#llm-provider)。
 
-本地演示账号由 seed 创建：`admin@example.com` / `ChangeMe123!`，`student@example.com` / `Student123!`。它们只供开发演示；seed 还会更新管理员密码。部署到共享环境前必须处理演示账号并配置独立凭证，见[发布清单](web/docs/release-checklist.md)。
+初始化需要自行设置管理员邮箱和强密码。默认只创建管理员和系统模板，已有管理员保留原密码。历史演示密码已禁用，升级后需要重新登录。共享环境按[部署指南](web/docs/deployment.md)单独初始化。
 
 已有 `.env` 和数据库时，先备份并检查迁移历史，按实际缺失的迁移升级；不要删除数据库，也不要把上述全新库初始化步骤当作任意版本升级方案。
 
@@ -91,6 +92,6 @@ render.yaml               Render staging Blueprint
 
 技术栈：Next.js 16、React 19、TypeScript、Tailwind CSS 4、Prisma 6；本地使用 SQLite，staging 支持生成 PostgreSQL schema。具体版本以 [`web/package.json`](web/package.json) 和锁文件为准。
 
-Render Blueprint 描述单实例 staging 配置。现有迁移历史来自 SQLite；长期生产部署仍需建立 PostgreSQL 迁移历史、备份恢复流程并完成发布检查。`db:push:prod` 带有 `--accept-data-loss`，仅适用于可丢弃的 staging 数据，不能当作生产迁移方案。
+Render Blueprint 用于单实例邀请码内测。启动时应用 PostgreSQL 迁移。原来用 `db push` 建表的数据库必须先备份、比对结构并登记迁移基线，见[部署指南](web/docs/deployment.md)。免费数据库会过期，长期保存用户数据需要持久存储和备份。
 
 当前范围不包括支付订阅、模板市场、上传 Word/PDF 模板解析、服务端一键生成 PDF、求职信或面试材料生成。上传个人简历提取素材已经有实现，与上传模板解析是两项不同功能。

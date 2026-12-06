@@ -21,11 +21,13 @@ type RenderService = {
   plan?: string;
   buildCommand?: string;
   startCommand?: string;
+  healthCheckPath?: string;
   numInstances?: number;
   envVars?: EnvVar[];
 };
 
 type RenderDatabase = {
+  ipAllowList?: unknown[];
   name?: string;
   plan?: string;
 };
@@ -67,8 +69,9 @@ export function validateRenderBlueprint(source: string) {
   const databases = blueprint.databases ?? [];
   if (databases.length !== 1) throw new Error("render.yaml must define exactly one Postgres database");
   const database = databases[0];
-  if (database.name !== "resumeai-staging-db") {
-    throw new Error("database must be named resumeai-staging-db");
+  if (!database.name) throw new Error("database name is required");
+  if (!Array.isArray(database.ipAllowList) || database.ipAllowList.length !== 0) {
+    throw new Error("staging database must block external access by default");
   }
   if (database.plan !== "free") throw new Error("database plan must be free");
 
@@ -82,27 +85,29 @@ export function validateRenderBlueprint(source: string) {
   requireCommand(service.buildCommand, "--prod=false", "buildCommand");
   requireCommand(service.buildCommand, "pnpm db:generate:prod", "buildCommand");
   requireCommand(service.buildCommand, "pnpm build", "buildCommand");
-  requireCommand(service.startCommand, "pnpm db:push:prod", "startCommand");
-  requireCommand(service.startCommand, "pnpm db:seed", "startCommand");
-  requireCommand(service.startCommand, "pnpm start", "startCommand");
+  if (service.startCommand !== "pnpm db:migrate:prod && pnpm start") {
+    throw new Error("startCommand must apply migrations and then start the service");
+  }
 
   const envVars = envVarMap(service.envVars);
   requireEnvValue(envVars, "NODE_ENV", "production");
   requireEnvValue(envVars, "APP_ENV", "staging");
   requireEnvValue(envVars, "REGISTRATION_MODE", "invite_only");
-  requireEnvValue(envVars, "LLM_PROVIDER", "openai");
+  requireEnvValue(envVars, "LLM_PROVIDER", "mock");
   requireSecretPrompt(envVars, "SESSION_SECRET");
-  requireSecretPrompt(envVars, "OPENAI_API_KEY");
-  requireSecretPrompt(envVars, "ADMIN_PASSWORD");
   requireEnvValue(envVars, "OPENAI_BASE_URL", "https://api.openai.com/v1");
   requireEnvValue(envVars, "OPENAI_MODEL", "gpt-5.6");
 
   const databaseUrl = envVars.get("DATABASE_URL");
   if (
-    databaseUrl?.fromDatabase?.name !== "resumeai-staging-db" ||
+    databaseUrl?.fromDatabase?.name !== database.name ||
     databaseUrl.fromDatabase.property !== "connectionString"
   ) {
-    throw new Error("DATABASE_URL must reference resumeai-staging-db connectionString");
+    throw new Error("DATABASE_URL must reference the configured database connectionString");
+  }
+
+  if (service.healthCheckPath !== "/api/ready") {
+    throw new Error("healthCheckPath must be /api/ready");
   }
 
   return ["one web service ok", "one postgres database ok", "web service config ok", "render env wiring ok"];

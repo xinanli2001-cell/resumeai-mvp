@@ -1,5 +1,7 @@
 databases:
-  - name: resumeai-staging-db
+  - name: resumeai-pilot-db
+    region: oregon
+    ipAllowList: []
     databaseName: resumeai
     user: resumeai
     plan: free
@@ -12,8 +14,8 @@ services:
     plan: free
     numInstances: 1
     buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm db:generate:prod && pnpm build
-    startCommand: pnpm db:push:prod && pnpm db:seed && pnpm start
-    healthCheckPath: /api/health
+    startCommand: pnpm db:migrate:prod && pnpm start
+    healthCheckPath: /api/ready
     envVars:
       - key: NODE_ENV
         value: production
@@ -23,14 +25,12 @@ services:
         value: invite_only
       - key: DATABASE_URL
         fromDatabase:
-          name: resumeai-staging-db
+          name: resumeai-pilot-db
           property: connectionString
       - key: SESSION_SECRET
         sync: false
       - key: LLM_PROVIDER
-        value: openai
-      - key: OPENAI_API_KEY
-        sync: false
+        value: mock
       - key: OPENAI_BASE_URL
         value: https://api.openai.com/v1
       - key: OPENAI_MODEL
@@ -39,7 +39,3 @@ services:
         value: "10"
       - key: MAX_TEXT_BYTES
         value: "20000"
-      - key: ADMIN_EMAIL
-        sync: false
-      - key: ADMIN_PASSWORD
-        sync: false

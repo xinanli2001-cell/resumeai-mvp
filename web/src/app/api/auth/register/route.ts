@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/lib/auth/password";
+import { hashPassword, isLegacyDemoEmail, isLegacyDemoPassword } from "@/lib/auth/password";
 import { env } from "@/lib/config/env";
 import {
   createUserWithInvitation,
@@ -26,6 +26,9 @@ export async function POST(request: Request) {
 
   const parsed = RegisterSchema.safeParse(body);
   if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid registration input" }, { status: 400 });
+  }
+  if (isLegacyDemoEmail(parsed.data.email) || isLegacyDemoPassword(parsed.data.password)) {
     return NextResponse.json({ error: "Invalid registration input" }, { status: 400 });
   }
 

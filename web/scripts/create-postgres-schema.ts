@@ -14,7 +14,7 @@ export function createPostgresSchema(source: string) {
 
 export function writePostgresSchema({
   sourcePath = path.join("prisma", "schema.prisma"),
-  outputPath = path.join("prisma", "generated", "schema.postgres.prisma"),
+  outputPath = path.join("prisma", "postgres", "schema.prisma"),
 } = {}) {
   const source = readFileSync(sourcePath, "utf8");
   const generated = createPostgresSchema(source);

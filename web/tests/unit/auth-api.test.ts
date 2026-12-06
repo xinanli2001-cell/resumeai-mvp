@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/lib/db";
 import { resetEnvForTests } from "../../src/lib/config/env";
 import { POST as register } from "../../src/app/api/auth/register/route";
+import { POST as login } from "../../src/app/api/auth/login/route";
 
 describe("registration route", () => {
   const originalRegistrationMode = process.env.REGISTRATION_MODE;
@@ -174,5 +175,47 @@ describe("registration route", () => {
       db.profile.count({ where: { contactEmail: "post-reservation@example.com" } }),
     ).resolves.toBe(0);
     await expect(db.invitationRedemption.count()).resolves.toBe(0);
+  });
+
+  it("does not authenticate with the historical fixed demo password", async () => {
+    const passwordHash = await (await import("../../src/lib/auth/password")).hashPassword("ChangeMe123!");
+    await db.user.create({
+      data: {
+        email: "legacy-operator@example.com",
+        passwordHash,
+        role: "ADMIN",
+      },
+    });
+
+    const response = await login(
+      new Request("http://localhost/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: "legacy-operator@example.com", password: "ChangeMe123!" }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it("does not authenticate a historical demo account after its password changes", async () => {
+    const passwordHash = await (await import("../../src/lib/auth/password")).hashPassword(
+      "A-current-admin-password!",
+    );
+    await db.user.create({
+      data: {
+        email: "admin@example.com",
+        passwordHash,
+        role: "ADMIN",
+      },
+    });
+
+    const response = await login(
+      new Request("http://localhost/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: "admin@example.com", password: "A-current-admin-password!" }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
   });
 });

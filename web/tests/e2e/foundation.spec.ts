@@ -56,8 +56,8 @@ test("foundation smoke flow", async ({ page, context }, testInfo) => {
   await page.getByRole("button", { name: "Sign Out" }).press("Enter");
   await expect(page).toHaveURL(/\/login$/);
 
-  await page.getByLabel("Email Address").fill("admin@example.com");
-  await page.getByLabel("Password").fill("ChangeMe123!");
+  await page.getByLabel("Email Address").fill("e2e-admin@example.com");
+  await page.getByLabel("Password").fill("E2E-admin-password!");
   await page.getByRole("button", { name: "Sign In" }).click();
   await expect(page).toHaveURL(/\/library$/);
   await page.goto("/admin");

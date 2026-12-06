@@ -27,6 +27,7 @@ describe("checkStagingSmoke", () => {
           JSON.stringify({ status: "ok", appEnv: "staging" }),
         );
       }
+      if (url.endsWith("/api/ready")) return response(200, {}, JSON.stringify({ status: "ready" }));
       if (url.endsWith("/login")) return response(200, {}, "<html>login</html>");
       if (url.endsWith("/library")) return response(302, { location: "/login" });
       throw new Error(`unexpected URL ${url}`);
@@ -34,11 +35,26 @@ describe("checkStagingSmoke", () => {
 
     await expect(checkStagingSmoke("https://example.com", fetcher)).resolves.toEqual([
       "health ok",
+      "database ready",
       "security headers ok",
       "login reachable",
       "auth redirect ok",
     ]);
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("fails when the process is live but the database is unavailable", async () => {
+    const fetcher = async (url: string) => {
+      if (url.endsWith("/api/health")) {
+        return response(200, {
+          "x-frame-options": "DENY",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "default-src 'self'",
+        }, JSON.stringify({ status: "ok" }));
+      }
+      return response(503, {}, JSON.stringify({ status: "unavailable" }));
+    };
+    await expect(checkStagingSmoke("https://example.com", fetcher)).rejects.toThrow("Readiness check failed");
   });
 
   it("fails when health is not ok", async () => {

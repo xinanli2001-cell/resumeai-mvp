@@ -28,6 +28,7 @@ Copy `.env.example` to `.env` only when `.env` does not already exist; do not ov
 
 ```bash
 test -e .env || cp .env.example .env
+# Set SESSION_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD privately in .env.
 pnpm install --frozen-lockfile
 pnpm db:generate
 pnpm db:migrate --name plan9_invitation_codes
@@ -41,8 +42,7 @@ Open `http://localhost:3000`.
 
 ## Seed Accounts
 
-- Admin: `admin@example.com` / `ChangeMe123!`
-- Sample user: `student@example.com` / `Student123!`
+Supply your own administrator email and strong password. The seed preserves existing administrator credentials and refuses to promote an existing regular user. Demo data requires explicit local opt-in. Historical demo passwords are blocked and old sessions expire on upgrade.
 
 Admins have unlimited usage semantics in the quota service and can access `/admin`.
 
@@ -94,7 +94,7 @@ Accepted files are PDF, DOC, DOCX, TXT, JPEG, PNG, and WEBP, subject to the API 
 - `middleware.ts` sets security headers; production responses include HSTS.
 - `/api/import`, `/api/jd`, and `/api/rewrite` use per-user in-memory rate limits before quota checks.
 - `/settings` lets users delete their own data or注销账号; deletion routes never accept body-supplied user ids.
-- `/api/health` is unauthenticated and performs a database probe.
+- `/api/health` reports process liveness. `/api/ready` checks configuration and database access.
 - Logs should go through `src/lib/logging/logger.ts`, which redacts password, token, cookie, authorization, and API-key fields.
 - Deployment, PostgreSQL migration, backup, and restore guidance lives in `docs/deployment.md`.
 - Release gates live in `docs/release-checklist.md`.
@@ -115,7 +115,7 @@ Accepted files are PDF, DOC, DOCX, TXT, JPEG, PNG, and WEBP, subject to the API 
 
 ## Plan 7 Cloud Staging Deployment
 
-- Local development stays on SQLite; staging/production use `pnpm db:generate:prod` to generate `prisma/generated/schema.postgres.prisma`.
+- Local development stays on SQLite; staging/production use `pnpm db:generate:prod` to generate `prisma/postgres/schema.prisma`.
 - Managed PostgreSQL migrations run through `pnpm db:migrate:prod`.
 - First cloud staging rollout steps, required environment variables, backup/rollback notes, and manual pilot smoke live in `docs/cloud-staging-runbook.md`.
 - After deployment, run `STAGING_BASE_URL="https://YOUR_STAGING_HOST" pnpm smoke:staging`.
@@ -125,7 +125,7 @@ Accepted files are PDF, DOC, DOCX, TXT, JPEG, PNG, and WEBP, subject to the API 
 - `render.yaml` defines one free Render Node web service and one free Render PostgreSQL database for staging deployment trials.
 - `web/.env.staging.example` lists the staging environment variables without committing secrets.
 - `pnpm validate:render` validates the Blueprint before pushing Render configuration changes.
-- Free Render staging uses `pnpm db:push:prod` before seed/start because the current committed migration history is SQLite-oriented.
+- Render starts with `pnpm db:migrate:prod && pnpm start`. Follow the deployment guide before connecting a legacy database. Initialize accounts separately.
 - Render-specific deploy, smoke, backup, and rollback steps live in `docs/cloud-staging-runbook.md`.
 
 Quota usage is recorded as:

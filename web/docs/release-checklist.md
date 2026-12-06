@@ -13,10 +13,10 @@ Complete every gate before a production release.
 - Render Blueprint validation passes with `pnpm validate:render`.
 - Render staging secrets marked `sync: false` have been filled in the Render dashboard.
 - PostgreSQL Prisma schema generation passes with `pnpm db:generate:prod`.
-- A reviewed PostgreSQL migration history has been created from the generated PostgreSQL schema; the committed `prisma/migrations/` history is SQLite-oriented.
-- Migrations have been applied with `pnpm db:migrate:prod`.
-- For a disposable, one-time Render staging bootstrap only, `pnpm db:push:prod` has been run when no PostgreSQL migration history exists; this command includes `--accept-data-loss` and must not be used for durable staging or production upgrades.
-- Admin account and system templates have been seeded with `pnpm db:seed`; review that seeding also creates the fixed demo user when absent and resets an existing admin password to the current `ADMIN_PASSWORD`, so seed success is not a production safety guarantee.
+- Review migrations under `prisma/postgres/migrations/`. For an existing untracked database, verify a restored backup and compare schemas before recording the baseline.
+- Apply migrations with `pnpm db:migrate:prod`. Confirm the deployed start command cannot reset accounts or push schema changes.
+- Initialize the administrator and templates separately with `pnpm db:seed`. Remove bootstrap secrets, verify the administrator can sign in, and confirm old sessions and published demo passwords fail.
+- Review `pnpm audit --prod` and resolve applicable security advisories.
 - An administrator can create, copy, deactivate, reactivate, and inspect recent
   redemption history for invitation codes.
 - Invite-only staging rejects registration without a code and accepts an active
@@ -32,6 +32,7 @@ Complete every gate before a production release.
 - LLM route rate limits and text-size limits have been smoke-tested.
 - Backups are scheduled and the backup/restore path is documented in `docs/deployment.md` and `docs/cloud-staging-runbook.md`.
 - `GET /api/health` returns `{ "status": "ok" }` in the target environment.
+- `GET /api/ready` returns HTTP 200 and reports readiness against the intended database.
 - Staging smoke passes with `STAGING_BASE_URL="https://YOUR_STAGING_HOST" pnpm smoke:staging`.
 - `pnpm test` exits 0.
 - `pnpm typecheck` exits 0.

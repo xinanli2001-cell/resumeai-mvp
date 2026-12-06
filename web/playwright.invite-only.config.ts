@@ -15,9 +15,18 @@ export default defineConfig({
   webServer: {
     command: `rm -f prisma/dev.db && pnpm db:migrate --name plan3_editor_templates && pnpm db:seed && pnpm exec next dev -p ${e2ePort}`,
     env: {
+      NODE_ENV: "development",
+      APP_ENV: "local",
+      DATABASE_URL: "file:./dev.db",
+      SESSION_SECRET: "e2e-local-session-secret-at-least-32-chars",
       LLM_PROVIDER: "mock",
       DEEPSEEK_API_KEY: "",
       REGISTRATION_MODE: "invite_only",
+      SEED_DEMO: "true",
+      ADMIN_EMAIL: "e2e-admin@example.com",
+      ADMIN_PASSWORD: "E2E-admin-password!",
+      DEMO_USER_EMAIL: "e2e-student@example.com",
+      DEMO_USER_PASSWORD: "E2E-student-password!",
     },
     url: baseURL,
     reuseExistingServer: false,

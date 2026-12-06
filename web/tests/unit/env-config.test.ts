@@ -25,6 +25,15 @@ describe("env config", () => {
     expect(() => loadEnv()).toThrow("SESSION_SECRET must be >= 32 chars in production");
   });
 
+  it("rejects the published session signing example in production", () => {
+    withEnv({
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://example",
+      SESSION_SECRET: "replace-with-at-least-32-random-characters",
+    });
+    expect(() => loadEnv()).toThrow("Replace the example SESSION_SECRET");
+  });
+
   it("fails fast when production deepseek provider has no api key", () => {
     withEnv({
       NODE_ENV: "production",

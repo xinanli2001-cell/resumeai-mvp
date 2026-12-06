@@ -4,7 +4,9 @@ import packageJson from "../../package.json";
 
 const validBlueprint = `
 databases:
-  - name: resumeai-staging-db
+  - name: resumeai-pilot-db
+    region: oregon
+    ipAllowList: []
     databaseName: resumeai
     user: resumeai
     plan: free
@@ -16,8 +18,8 @@ services:
     plan: free
     numInstances: 1
     buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm db:generate:prod && pnpm build
-    startCommand: pnpm db:push:prod && pnpm db:seed && pnpm start
-    healthCheckPath: /api/health
+    startCommand: pnpm db:migrate:prod && pnpm start
+    healthCheckPath: /api/ready
     envVars:
       - key: NODE_ENV
         value: production
@@ -27,20 +29,16 @@ services:
         value: invite_only
       - key: DATABASE_URL
         fromDatabase:
-          name: resumeai-staging-db
+          name: resumeai-pilot-db
           property: connectionString
       - key: SESSION_SECRET
         sync: false
       - key: LLM_PROVIDER
-        value: openai
-      - key: OPENAI_API_KEY
-        sync: false
+        value: mock
       - key: OPENAI_BASE_URL
         value: https://api.openai.com/v1
       - key: OPENAI_MODEL
         value: gpt-5.6
-      - key: ADMIN_PASSWORD
-        sync: false
 `;
 
 describe("validateRenderBlueprint", () => {
@@ -53,14 +51,27 @@ describe("validateRenderBlueprint", () => {
     ]);
   });
 
-  it("rejects a web service without the production schema push command", () => {
-    const invalid = validBlueprint.replace("pnpm db:push:prod && ", "");
-    expect(() => validateRenderBlueprint(invalid)).toThrow("startCommand must include pnpm db:push:prod");
+  it.each(["pnpm start", "pnpm db:push:prod && pnpm start", "pnpm db:migrate:prod && pnpm db:seed && pnpm start"])(
+    "rejects unsafe startup: %s",
+    (command) => {
+      const invalid = validBlueprint.replace("pnpm db:migrate:prod && pnpm start", command);
+      expect(() => validateRenderBlueprint(invalid)).toThrow("startCommand");
+    },
+  );
+
+  it("keeps paid model calls disabled on free staging", () => {
+    const invalid = validBlueprint.replace("value: mock", "value: openai");
+    expect(() => validateRenderBlueprint(invalid)).toThrow("LLM_PROVIDER must be mock");
   });
 
-  it("rejects the migration deploy command for first free staging deploys", () => {
-    const invalid = validBlueprint.replace("pnpm db:push:prod", "pnpm db:migrate:prod");
-    expect(() => validateRenderBlueprint(invalid)).toThrow("startCommand must include pnpm db:push:prod");
+  it("rejects public database access", () => {
+    const invalid = validBlueprint.replace("ipAllowList: []", "ipAllowList: [{source: 0.0.0.0/0}]");
+    expect(() => validateRenderBlueprint(invalid)).toThrow("block external access");
+  });
+
+  it("requires the readiness endpoint for Render health checks", () => {
+    const invalid = validBlueprint.replace("healthCheckPath: /api/ready", "healthCheckPath: /api/health");
+    expect(() => validateRenderBlueprint(invalid)).toThrow("healthCheckPath must be /api/ready");
   });
 
   it("rejects a build command that can skip dev dependencies in production", () => {

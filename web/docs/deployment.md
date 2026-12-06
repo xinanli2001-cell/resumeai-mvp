@@ -1,150 +1,70 @@
-# ResumeAI Deployment Guide
+# Deploying ResumeAI
 
-[根目录 README](../../README.md) · [项目现状](../../docs/project-status.md)
+Run the commands from `web/`. Local development uses SQLite. Shared deployments use PostgreSQL and a separate migration history. For Render, also follow the [staging runbook](cloud-staging-runbook.md).
 
-This app keeps SQLite for local development. Production should use PostgreSQL with the same Prisma models.
+## Prepare the service
 
-## Required Environment
-
-Set these variables before build/start:
-
-```dotenv
-NODE_ENV="production"
-APP_ENV="production"
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB?schema=public"
-SESSION_SECRET="<at least 32 random characters>"
-LLM_PROVIDER="openai"
-OPENAI_API_KEY="<production key>"
-OPENAI_BASE_URL="https://api.openai.com/v1"
-OPENAI_MODEL="gpt-5.6"
-LLM_RATE_LIMIT_PER_MINUTE="10"
-MAX_TEXT_BYTES="20000"
-ADMIN_EMAIL="admin@example.com"
-ADMIN_PASSWORD="<strong bootstrap password>"
-```
-
-Generate a strong session secret with:
+Use a private environment for secrets. Set `NODE_ENV=production`, `APP_ENV=production` (or `staging`), `REGISTRATION_MODE=invite_only`, `DATABASE_URL`, a new random `SESSION_SECRET` (for example, generate it with `openssl rand -base64 48`) and `LLM_PROVIDER=mock` for the free staging trial. Mock responses only exercise the workflow. File inputs requiring OpenAI are unavailable. Enable a real provider only with an approved budget, a valid private key and a supported model. See [.env.staging.example](../.env.staging.example). Rotate any previously shared credentials. Changing the session secret signs users out.
 
 ```bash
-openssl rand -base64 48
-```
-
-The app validates production configuration at startup. Production fails fast when `SESSION_SECRET` is shorter than 32 characters, or when `LLM_PROVIDER=openai` is configured without `OPENAI_API_KEY`.
-
-## PostgreSQL Datasource Path
-
-Local development keeps `prisma/schema.prisma` on SQLite. Production and staging use a generated PostgreSQL schema:
-
-```bash
-pnpm db:generate:prod
-```
-
-This writes `prisma/generated/schema.postgres.prisma` with only the datasource provider switched to PostgreSQL. The models use Prisma `String`, enums, relations, and `Json` fields and do not depend on SQLite-only column types.
-
-The committed migration history under `prisma/migrations/` is SQLite-oriented. Before a durable PostgreSQL launch, create and review a PostgreSQL migration history from the generated PostgreSQL schema; `pnpm db:migrate:prod` only applies an existing PostgreSQL migration history and does not convert the committed SQLite history automatically.
-
-After that PostgreSQL migration history exists, apply it with:
-
-```bash
-pnpm db:migrate:prod
-```
-
-For a disposable, one-time free Render staging trial with no PostgreSQL migration history yet, use:
-
-```bash
-pnpm db:push:prod
-```
-
-This script runs `prisma db push --accept-data-loss`; use it only for that one-time staging bootstrap. Do not use it for a durable staging or production launch, or for repeated upgrades. Do not edit the datasource provider by hand, and do not use `scripts/sqlite-migrate.ts` in production. That script is only for the local SQLite development database.
-
-## Build And Start
-
-```bash
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --prod=false
 pnpm db:generate:prod
 pnpm build
+```
+
+The generated `prisma/postgres/schema.prisma` uses the same models as the SQLite source. Commit reviewed PostgreSQL migrations under `prisma/postgres/migrations/` whenever models change. SQLite migrations remain under `prisma/migrations/`.
+
+## Back up before upgrading
+
+Pause writes. Take a provider snapshot if available, and verify a logical backup by restoring into a separate empty database. Use libpq connection URLs for these commands, without Prisma-only query parameters such as `schema=public`. Keep dumps private and outside the repository. Schedule regular backups for persistent data.
+
+```bash
+umask 077
+dump="resumeai-$(date +%Y%m%d%H%M%S).dump"
+pg_dump --format=custom --file="$dump" "$PG_BACKUP_URL"
+pg_restore --exit-on-error --no-owner --no-acl --dbname="$PG_RESTORE_TEST_URL" "$dump"
+```
+
+Check representative user, resume and invitation counts in the restored copy. For local SQLite, stop writes and use `pnpm db:backup` before upgrades.
+
+## Choose the migration path
+
+**Empty PostgreSQL database or a database already managed by these migrations.** Run `pnpm db:migrate:prod`. Render runs this before starting the server.
+
+**Existing database created with Prisma db push.** Rehearse on the restored copy first. Inspect the database name, schema and any existing `_prisma_migrations` records. Stop if it already has unrelated or failed migration history. For the initial release, whose only PostgreSQL migration is `00000000000000_baseline`, compare the live schema with the generated baseline models.
+
+```bash
+pnpm exec prisma migrate diff \
+  --from-schema-datasource prisma/postgres/schema.prisma \
+  --to-schema-datamodel prisma/postgres/schema.prisma --exit-code
+```
+
+Proceed only on exit 0 and after checking any custom objects Prisma cannot compare. Exit 2 means schema differences. Review a separate reconciliation migration before proceeding. Once later migrations exist, compare against a database containing only the baseline. Never mark an unmatched schema as applied.
+
+For a verified match, record the baseline once on that database, then deploy pending migrations. Repeat the checks before applying to the actual target.
+
+```bash
+pnpm exec prisma migrate resolve --applied 00000000000000_baseline --schema prisma/postgres/schema.prisma
 pnpm db:migrate:prod
-pnpm db:seed
+pnpm exec prisma migrate status --schema prisma/postgres/schema.prisma
+```
+
+If the old database is missing, check provider recovery options and backups before deciding whether to start empty. Creating a replacement database cannot recover prior records.
+
+## Initialize accounts separately
+
+For first setup, use a trusted shell with the PostgreSQL client generated above and the intended database URL. Supply a real `ADMIN_EMAIL` and a unique strong `ADMIN_PASSWORD` through the environment for this step only. Keep demo seeding disabled. Run `pnpm db:seed` to initialize the administrator and system templates, then remove the bootstrap credentials from the environment. Verify administrator access before issuing codes. An existing administrator retains their password. Resolve any email collision with a regular user explicitly.
+
+For an upgrade, inventory historical demo and administrator accounts. Retire exposed credentials, rotate the session secret, and verify that old sessions and demo credentials fail. Preserve user data. Remove obsolete bootstrap variables from the service dashboard as well.
+
+## Start and verify
+
+```bash
 pnpm start
+# In a separate shell
+STAGING_BASE_URL="https://YOUR_HOST" pnpm smoke:staging
 ```
 
-`pnpm db:seed` is idempotent for the admin account and system templates, but it also creates the fixed `student@example.com` demo user when absent and updates an existing admin's password to the current `ADMIN_PASSWORD` value (or the code default when it is unset). Seed data is for local/demo setup and is not a production safety guarantee; review the demo account and admin bootstrap behavior before production use. Set a strong `ADMIN_PASSWORD` for the first production seed.
+`/api/health` checks process liveness. `/api/ready` validates runtime configuration and reads the user table, returning HTTP 503 on failure. Neither calls the model. Test the actual provider separately. Keep one instance while rate limiting uses process memory.
 
-For the first managed PostgreSQL staging deployment, follow `docs/cloud-staging-runbook.md`.
-
-## Security And Rate Limiting
-
-The app sets security headers through `middleware.ts`: content type nosniff, frame deny, referrer policy, CSP, and production HSTS.
-
-Cost-bearing LLM routes are protected by an in-memory per-user rate limiter. This is acceptable for a single-instance MVP deployment. For horizontal scaling, replace the in-process store in `src/lib/security/rate-limit.ts` with a shared store such as Redis.
-
-## Health Check
-
-Use:
-
-```bash
-curl https://YOUR_HOST/api/health
-```
-
-Expected response:
-
-```json
-{"status":"ok","appEnv":"production"}
-```
-
-The endpoint performs a trivial database round-trip and returns `503` if the database is unreachable.
-
-## Backups
-
-Recommended cadence:
-
-- SQLite development/pilot: copy before every release and daily during active use.
-- PostgreSQL production: scheduled daily logical backups plus provider-managed snapshots when available.
-
-Run:
-
-```bash
-pnpm db:backup
-```
-
-For a SQLite `file:` URL, the script writes a timestamped copy under `backups/`.
-
-For a PostgreSQL URL, the script prints a `pg_dump` command. Run it from a trusted machine with `pg_dump` installed:
-
-```bash
-pg_dump "$DATABASE_URL" --format=custom --file=backups/resumeai-YYYYMMDDHHMMSS.dump
-```
-
-## Restore
-
-SQLite restore:
-
-```bash
-cp backups/resumeai-sqlite-YYYYMMDDHHMMSS.db prisma/dev.db
-pnpm db:generate
-```
-
-PostgreSQL restore to an empty database:
-
-```bash
-pg_restore --clean --if-exists --dbname "$DATABASE_URL" backups/resumeai-YYYYMMDDHHMMSS.dump
-```
-
-For a plain SQL dump, use:
-
-```bash
-psql "$DATABASE_URL" < backups/resumeai-YYYYMMDDHHMMSS.sql
-```
-
-Verify after restore:
-
-```bash
-pnpm build
-curl https://YOUR_HOST/api/health
-```
-
-For staging, run the automated smoke gate after restore:
-
-```bash
-STAGING_BASE_URL="https://YOUR_STAGING_HOST" pnpm smoke:staging
-```
+If startup fails, inspect migration status and logs before retrying. Roll back only to a compatible build with a safe start command. For data recovery, restore to a separate database, verify it, then switch the service connection. Retain the original until recovery is confirmed.

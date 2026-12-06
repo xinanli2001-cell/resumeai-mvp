@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { verifyPassword } from "@/lib/auth/password";
+import { isLegacyDemoEmail, isLegacyDemoPassword, verifyPassword } from "@/lib/auth/password";
 import { sessionCookieName, signSessionValue } from "@/lib/auth/session";
 
 const LoginSchema = z.object({
@@ -15,8 +15,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid login input" }, { status: 400 });
   }
 
-  const user = await db.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
-  if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+  const email = parsed.data.email.toLowerCase();
+  const user = await db.user.findUnique({ where: { email } });
+  if (
+    isLegacyDemoEmail(email) ||
+    isLegacyDemoPassword(parsed.data.password) ||
+    !user ||
+    !(await verifyPassword(parsed.data.password, user.passwordHash))
+  ) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
 
